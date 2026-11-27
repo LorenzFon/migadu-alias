@@ -1,4 +1,6 @@
 .git
+.github
+.github/
 .gitignore
 .env
 .env.*

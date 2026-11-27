@@ -1,5 +1,7 @@
 # migadu-alias
 
+[![CI & GHCR](https://github.com/LorenzFon/migadu-alias/actions/workflows/docker.yml/badge.svg)](https://github.com/LorenzFon/migadu-alias/actions/workflows/docker.yml)
+[![GHCR](https://img.shields.io/badge/GHCR-ghcr.io%2Florenzfon%2Fmigadu--alias-2496ED?logo=docker&logoColor=white)](https://github.com/LorenzFon/migadu-alias/pkgs/container/migadu-alias)
 [![Go 1.22+](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
 [![Docker FROM scratch](https://img.shields.io/badge/Docker-FROM%20scratch-2496ED?logo=docker&logoColor=white)](Dockerfile)
@@ -55,24 +57,46 @@ sequenceDiagram
 
 ## Quickstart
 
+Pre-built multi-arch (`linux/amd64`, `linux/arm64`) `FROM scratch` images are published automatically to GitHub Container Registry at [`ghcr.io/lorenzfon/migadu-alias:latest`](https://github.com/LorenzFon/migadu-alias/pkgs/container/migadu-alias).
+
 ### Docker Compose (Recommended)
 
-1. Copy the example environment file and generate a strong `API_TOKEN`:
+No full repository clone or Go toolchain required—just grab [`compose.yml`](compose.yml) and [`.env.example`](.env.example):
+
+1. Download [`compose.yml`](compose.yml) and [`.env.example`](.env.example) (or copy `.env.example` if you cloned the repo) and generate a strong `API_TOKEN`:
 
    ```bash
-   cp .env.example .env
+   curl -fsSLO https://raw.githubusercontent.com/LorenzFon/migadu-alias/main/compose.yml
+   curl -fsSL https://raw.githubusercontent.com/LorenzFon/migadu-alias/main/.env.example -o .env
    openssl rand -hex 32
    ```
 
 2. Edit `.env` and fill in `API_TOKEN`, `MIGADU_USER`, `MIGADU_TOKEN`, `MIGADU_DOMAIN`, and `MIGADU_DESTINATIONS`.
 
-3. Build and start the container:
+3. Pull and start the hardened container:
 
    ```bash
-   docker compose up -d --build
+   docker compose up -d
    ```
 
-By default, [`compose.yml`](compose.yml) binds the service to `127.0.0.1:8080` so it can be placed cleanly behind a TLS-terminating reverse proxy.
+By default, [`compose.yml`](compose.yml) pulls `ghcr.io/lorenzfon/migadu-alias:latest` and binds the service to `127.0.0.1:8080` so it can be placed cleanly behind a TLS-terminating reverse proxy. *(To build locally from source instead, uncomment `build: .` in `compose.yml` and run `docker compose up -d --build`.)*
+
+### Docker CLI (`docker run`)
+
+Run the GHCR image directly with a single command:
+
+```bash
+docker run -d \
+  --name migadu-alias \
+  --restart unless-stopped \
+  --user 65532:65532 \
+  --read-only \
+  --cap-drop ALL \
+  --security-opt no-new-privileges:true \
+  --env-file .env \
+  -p 127.0.0.1:8080:8080 \
+  ghcr.io/lorenzfon/migadu-alias:latest
+```
 
 ### Reverse Proxy Examples
 
@@ -254,6 +278,9 @@ go test -race -cover ./...
 
 ```text
 migadu-alias/
+├── .github/
+│   └── workflows/
+│       └── docker.yml   # CI (go vet + race tests) & multi-arch GHCR image publish
 ├── cmd/
 │   └── server/          # Entrypoint, HTTP server timeouts, and graceful SIGINT/SIGTERM shutdown
 ├── internal/
@@ -262,7 +289,7 @@ migadu-alias/
 │   ├── httpapi/         # Addy.io-compatible HTTP handler, Bearer auth, CORS, and retry policy
 │   └── migadu/          # Upstream Migadu REST API client and credential-redacted error handling
 ├── .env.example         # Documented environment variable template
-├── Dockerfile           # Multi-stage build producing a minimal FROM scratch image
+├── Dockerfile           # Multi-arch build producing a minimal FROM scratch image
 ├── compose.yml          # Hardened Docker Compose deployment configuration
 └── LICENSE              # MIT License
 ```

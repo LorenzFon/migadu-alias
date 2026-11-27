@@ -1,6 +1,7 @@
 services:
   migadu-alias:
-    build: .
+    image: ghcr.io/lorenzfon/migadu-alias:latest
+    # build: .
     restart: unless-stopped
     user: "65532:65532"
     env_file:
