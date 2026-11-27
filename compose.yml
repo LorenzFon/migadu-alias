@@ -1,0 +1,25 @@
+services:
+  migadu-alias:
+    build: .
+    restart: unless-stopped
+    user: "65532:65532"
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 64m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # Note: The final image is FROM scratch (no shell, curl, or wget), so a
+    # container-level healthcheck is omitted. Configure your reverse proxy
+    # (Traefik, Caddy, Nginx) to probe GET /healthz on port 8080.
